@@ -1,227 +1,155 @@
 /**
- * CC Play 开放注册检测 -> 发送邮箱验证码 -> 注册脚本 (Quantumult X)
+ * CC Play (Emby) 开放注册监控脚本 for Quantumult X
+ * 监控字段: switches.allowPublicRegistration === true
+ * 通知方式: QX 本地通知 + 企业微信机器人 Webhook
  */
 
-const CONFIG = {
-  bootstrapUrl: "https://ccemby.eu.org/api/public/bootstrap",
-  sendCodeUrl: "https://ccemby.eu.org/api/auth/send-email-code",
-  registerUrl: "https://ccemby.eu.org/api/user/register",
+const TARGET_URL = "https://ccemby.eu.org/api/public/bootstrap";
+const WECHAT_WEBHOOK = "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=2dc7b850-8987-4dfe-a5fc-b0d656d727ca";
 
-  // 注册成功后是否跳过后续执行
-  stopAfterSuccess: true,
-  // 检测到开放注册并发送验证码后，是否立即调用注册接口：
-  // false: 先发验证码并通知你去收邮件获取最新验证码（15分钟有效），等填好/自动写入 email_code 后再注册
-  // true:  发完验证码后立刻使用当前配置的 email_code 发起注册
-  registerAfterSendCode: false,
-  // 未开放注册时是否发通知
-  notifyWhenClosed: false,
-  // 验证码发送冷却时间（秒），防止短时间内重复发码触发接口限流（默认 120 秒）
-  sendCodeCooldownSec: 120,
+// 随机生成 32 位十六进制字符串
+function randomHex(len = 32) {
+  const chars = "0123456789abcdef";
+  let out = "";
+  for (let i = 0; i < len; i++) {
+    out += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return out;
+}
 
-  headers: {
+// 生成随机 User-Agent 及配套请求头
+function buildRandomHeaders() {
+  const deviceId = `web_${randomHex(32)}`;
+  const chromeMajor = Math.floor(Math.random() * (158 - 126 + 1)) + 126; // 126 ~ 158
+  const build = Math.floor(Math.random() * 6000) + 1000;
+  const patch = Math.floor(Math.random() * 200);
+  const fullVersion = `${chromeMajor}.0.${build}.${patch}`;
+
+  const profiles = [
+    {
+      ua: `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${fullVersion} Safari/537.36`,
+      platform: '"macOS"',
+      mobile: "?0"
+    },
+    {
+      ua: `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${fullVersion} Safari/537.36`,
+      platform: '"Windows"',
+      mobile: "?0"
+    },
+    {
+      ua: `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${fullVersion} Safari/537.36`,
+      platform: '"Linux"',
+      mobile: "?0"
+    }
+  ];
+
+  const profile = profiles[Math.floor(Math.random() * profiles.length)];
+
+  return {
     "Accept": "*/*",
-    "Accept-Language": "zh-CN,zh;q=0.9",
+    "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
     "Connection": "keep-alive",
     "Content-Type": "application/json",
-    "Origin": "https://ccemby.eu.org",
     "Referer": "https://ccemby.eu.org/",
     "Sec-Fetch-Dest": "empty",
     "Sec-Fetch-Mode": "cors",
     "Sec-Fetch-Site": "same-origin",
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36",
-    "X-Emby-Device-Id": "web_4676ba83a5b94a3986d1733162087250",
-    "sec-ch-ua": '"Not-A.Brand";v="99", "Google Chrome";v="157", "Chromium";v="157"',
-    "sec-ch-ua-mobile": "?0",
-    "sec-ch-ua-platform": '"Windows"'
-  },
-
-  sendCodeBody: {
-    email: "max1036725897@gmail.com",
-    purpose: "REGISTER"
-  },
-
-  registerBody: {
-    username: "guosir",
-    email: "max1036725897@gmail.com",
-    password: "Aa1010110",
-    voucher_code: "",
-    // 验证码15分钟有效；可在此手动填写，或由外部写入 $prefs 的 EMAIL_CODE_KEY 自动读取
-    email_code: ""
-  }
-};
-
-const DONE_KEY = "CCPLAY_REGISTER_DONE";
-const LAST_SEND_CODE_TS_KEY = "CCPLAY_LAST_SEND_CODE_TS";
-const DYNAMIC_EMAIL_CODE_KEY = "CCPLAY_EMAIL_CODE";
-
-function notify(title, subtitle, content) {
-  $notify(title, subtitle, content);
-}
-
-function requestJson(url, method, payloadObj = null) {
-  return new Promise((resolve, reject) => {
-    const req = {
-      url,
-      method,
-      headers: CONFIG.headers
-    };
-    if (payloadObj !== null) {
-      req.body = JSON.stringify(payloadObj);
-    }
-
-    $task.fetch(req).then(
-      (resp) => {
-        let parsed = null;
-        try {
-          parsed = JSON.parse(resp.body || "{}");
-        } catch (_) {}
-        resolve({
-          statusCode: resp.statusCode,
-          rawBody: resp.body || "",
-          json: parsed
-        });
-      },
-      (err) => {
-        reject(new Error(`请求 ${url} 失败: ` + (err && err.error ? err.error : JSON.stringify(err))));
-      }
-    );
-  });
-}
-
-function isApiSuccess(res) {
-  const httpOk = res.statusCode >= 200 && res.statusCode < 300;
-  if (!httpOk) return false;
-  if (!res.json) return true;
-
-  if (res.json.success === false) return false;
-  if (typeof res.json.code === "number" && res.json.code < 0) return false;
-  if (/error|fail|invalid|expired|验证码|已存在|关闭|频繁|limit/i.test(JSON.stringify(res.json))) {
-    return false;
-  }
-  return true;
-}
-
-async function checkBootstrap() {
-  const res = await requestJson(CONFIG.bootstrapUrl, "GET");
-  if (!res.json) {
-    throw new Error("解析 bootstrap 响应失败: " + res.rawBody.slice(0, 120));
-  }
-  const data = res.json;
-  return {
-    allowed: Boolean(data && data.switches && data.switches.allowPublicRegistration === true),
-    requireEmail: Boolean(data && data.switches && data.switches.requireEmailVerification),
-    siteName: (data && data.branding && data.branding.site_name) || "CC Play"
+    "User-Agent": profile.ua,
+    "X-Emby-Device-Id": deviceId,
+    "sec-ch-ua": `"Chromium";v="${chromeMajor}", "Not.A/Brand";v="24", "Google Chrome";v="${chromeMajor}"`,
+    "sec-ch-ua-mobile": profile.mobile,
+    "sec-ch-ua-platform": profile.platform
   };
 }
 
-async function sendEmailCode() {
-  const nowSec = Math.floor(Date.now() / 1000);
-  const lastSec = Number($prefs.valueForKey(LAST_SEND_CODE_TS_KEY) || "0");
-  const elapsed = nowSec - lastSec;
-
-  if (lastSec > 0 && elapsed < CONFIG.sendCodeCooldownSec) {
-    const waitSec = CONFIG.sendCodeCooldownSec - elapsed;
-    console.log(`[CCPlay] 距离上次发送验证码仅 ${elapsed}s，冷却中（还需 ${waitSec}s），跳过重复发码`);
-    return { skipped: true, waitSec };
-  }
-
-  const res = await requestJson(CONFIG.sendCodeUrl, "POST", CONFIG.sendCodeBody);
-  console.log(`[CCPlay] 发送验证码响应 (${res.statusCode}): ${res.rawBody}`);
-
-  const ok = isApiSuccess(res);
-  if (ok) {
-    $prefs.setValueForKey(String(nowSec), LAST_SEND_CODE_TS_KEY);
-  }
-  return { skipped: false, ok, res };
-}
-
-async function doRegister(emailCode) {
+// 发送企业微信机器人通知
+function sendWechatNotify(title, content, callback) {
   const payload = {
-    ...CONFIG.registerBody,
-    email_code: emailCode
+    msgtype: "markdown",
+    markdown: {
+      content: `### ${title}\n${content}`
+    }
   };
-  const res = await requestJson(CONFIG.registerUrl, "POST", payload);
-  console.log(`[CCPlay] 注册响应 (${res.statusCode}): ${res.rawBody}`);
-  return {
-    ok: isApiSuccess(res),
-    res
-  };
+
+  $task.fetch({
+    url: WECHAT_WEBHOOK,
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(payload)
+  }).then(
+    (resp) => {
+      console.log(`[WeChat] 推送状态: ${resp.statusCode} -> ${resp.body}`);
+      callback && callback();
+    },
+    (err) => {
+      console.log(`[WeChat] 推送失败: ${JSON.stringify(err)}`);
+      callback && callback();
+    }
+  );
 }
 
-(async () => {
-  if (CONFIG.stopAfterSuccess && $prefs.valueForKey(DONE_KEY) === "1") {
-    console.log("[CCPlay] 已标记注册完成，跳过执行。");
-    $done();
-    return;
-  }
+// 主流程
+(function main() {
+  const headers = buildRandomHeaders();
+  console.log(`[CCEmby] Device-Id: ${headers["X-Emby-Device-Id"]}`);
+  console.log(`[CCEmby] User-Agent: ${headers["User-Agent"]}`);
 
-  try {
-    const info = await checkBootstrap();
-    console.log(`[CCPlay] 站点: ${info.siteName} | allowPublicRegistration: ${info.allowed} | requireEmailVerification: ${info.requireEmail}`);
-
-    if (!info.allowed) {
-      if (CONFIG.notifyWhenClosed) {
-        notify(info.siteName, "暂未开放公开注册", "allowPublicRegistration 当前为 false");
+  $task.fetch({
+    url: TARGET_URL,
+    method: "GET",
+    headers: headers,
+    timeout: 10000
+  }).then(
+    (resp) => {
+      if (resp.statusCode !== 200) {
+        console.log(`[CCEmby] HTTP 状态码异常: ${resp.statusCode}`);
+        $done();
+        return;
       }
-      $done();
-      return;
-    }
 
-    // 开放注册时，先调用发送验证码接口
-    const codeResult = await sendEmailCode();
-    if (!codeResult.skipped) {
-      if (codeResult.ok) {
-        notify(
-          info.siteName,
-          "已触发发送注册验证码",
-          `邮箱: ${CONFIG.sendCodeBody.email}\n验证码15分钟内有效，请查收邮件`
-        );
+      let data = null;
+      try {
+        data = JSON.parse(resp.body);
+      } catch (e) {
+        console.log(`[CCEmby] JSON 解析失败: ${e.message}`);
+        $done();
+        return;
+      }
+
+      const siteName = (data.branding && data.branding.site_name) || "CC Play";
+      const allowReg = Boolean(data.switches && data.switches.allowPublicRegistration === true);
+      const emailVerify = Boolean(data.switches && data.switches.requireEmailVerification);
+      const turnstile = Boolean(data.switches && data.switches.requireTurnstileOnRegister);
+
+      console.log(`[CCEmby] ${siteName} | allowPublicRegistration=${allowReg}`);
+
+      if (allowReg) {
+        const qxTitle = `🎉 ${siteName} 开放注册提醒`;
+        const qxSubtitle = "allowPublicRegistration = true";
+        const qxBody = `站点已开放公开注册！请尽快前往 https://ccemby.eu.org/ 注册。\n邮箱验证: ${emailVerify ? "需要" : "无需"} | 人机验证: ${turnstile ? "需要" : "无需"}`;
+
+        $notify(qxTitle, qxSubtitle, qxBody, { "open-url": "https://ccemby.eu.org/" });
+
+        const wxContent = [
+          `> **站点名称**：${siteName}`,
+          `> **注册状态**：<font color="info">已开放公开注册 (true)</font>`,
+          `> **邮箱验证**：${emailVerify ? "需要" : "无需"}`,
+          `> **人机验证**：${turnstile ? "需要" : "无需"}`,
+          `> **注册地址**：[点击前往 ccemby.eu.org](https://ccemby.eu.org/)`
+        ].join("\n");
+
+        sendWechatNotify(`${siteName} 开放注册提醒`, wxContent, () => {
+          $done();
+        });
       } else {
-        notify(
-          info.siteName,
-          "发送注册验证码失败",
-          `状态码: ${codeResult.res.statusCode}\n响应: ${codeResult.res.rawBody.slice(0, 200)}`
-        );
+        $done();
       }
-    }
-
-    // 优先读取外部/脚本写入的动态验证码，其次使用脚本内配置的 email_code
-    const prefCode = ($prefs.valueForKey(DYNAMIC_EMAIL_CODE_KEY) || "").trim();
-    const emailCode = prefCode || (CONFIG.registerBody.email_code || "").trim();
-
-    if (!CONFIG.registerAfterSendCode && !prefCode) {
-      console.log("[CCPlay] registerAfterSendCode=false 且无动态验证码，本次仅发送验证码，等待获取验证码后再注册。");
+    },
+    (err) => {
+      console.log(`[CCEmby] 请求失败: ${JSON.stringify(err)}`);
       $done();
-      return;
     }
-
-    if (info.requireEmail && !emailCode) {
-      console.log("[CCPlay] 站点要求邮箱验证但当前 email_code 为空，跳过注册请求。");
-      $done();
-      return;
-    }
-
-    const regResult = await doRegister(emailCode);
-    if (regResult.ok) {
-      if (CONFIG.stopAfterSuccess) {
-        $prefs.setValueForKey("1", DONE_KEY);
-      }
-      notify(
-        info.siteName,
-        "注册请求已成功提交！",
-        `用户: ${CONFIG.registerBody.username}\n状态码: ${regResult.res.statusCode}\n响应: ${regResult.res.rawBody.slice(0, 180)}`
-      );
-    } else {
-      notify(
-        info.siteName,
-        "注册接口返回异常",
-        `状态码: ${regResult.res.statusCode}\n响应: ${regResult.res.rawBody.slice(0, 220)}`
-      );
-    }
-  } catch (err) {
-    console.log("[CCPlay] 执行出错: " + err.message);
-    notify("CC Play 注册脚本异常", "执行失败", err.message);
-  } finally {
-    $done();
-  }
+  );
 })();

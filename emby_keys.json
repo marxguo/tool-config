@@ -549,7 +549,6 @@
     },
     "n3.zealotmat.uk:8096": {
         "keys": {
-            "name": "zealotmat",
             "Items": [
                 {
                     "Id": 10186,
@@ -557,12 +556,12 @@
                     "ReportedDeviceId": "23ff10bb9b3f4099a3c0c351a1a4e062",
                     "DeviceId": 4322,
                     "AppName": "tracearr",
-                    "AppVersion": "1.0.0",
-                    "IpAddress": "36.112.192.158",
-                    "DeviceName": "Tracearr Server",
+                    "AppVersion": "4.9.3.0",
+                    "IpAddress": "138.2.95.97",
+                    "DeviceName": "Chrome_1698",
                     "UserId": 0,
                     "DateCreated": "2026-06-12T01:56:31.0000000Z",
-                    "DateLastActivity": "2026-10-15T09:24:52.0000000Z",
+                    "DateLastActivity": "2026-11-16T00:52:06.0000000Z",
                     "IsActive": true
                 },
                 {
@@ -572,8 +571,8 @@
                     "DeviceId": 4322,
                     "AppName": "stat",
                     "AppVersion": "0.2.0.38",
-                    "IpAddress": "36.112.192.158",
-                    "DeviceName": "Tracearr Server",
+                    "IpAddress": "138.2.95.97",
+                    "DeviceName": "Chrome_1698",
                     "UserId": 0,
                     "DateCreated": "2025-07-21T02:42:56.0000000Z",
                     "DateLastActivity": "2025-11-26T03:00:17.0000000Z",
@@ -583,8 +582,8 @@
             "TotalRecordCount": 2
         },
         "new_account": {
-            "username": "ftklqwwd",
-            "password": "ftklqwwd"
+            "username": "WSFPQQX",
+            "password": "WSFPQQX"
         }
     },
     "nas.4k520.cn:9099": {
@@ -615,6 +614,7 @@
     },
     "4ktv.blog:8096": {
         "name": "果粒橙",
+        "Emby Premiere": "2b5bacaab506f5777ef47a6a76163495",
         "keys": {
             "Items": [
                 {
@@ -623,26 +623,26 @@
                     "ReportedDeviceId": "2ccd0377cc3844998b1c803ec50507ca",
                     "DeviceId": 6,
                     "AppName": "xiaoya",
-                    "AppVersion": "4.8.0",
-                    "IpAddress": "172.17.0.4",
-                    "DeviceName": "iPhone",
+                    "AppVersion": "4.9.3.0",
+                    "IpAddress": "103.29.142.5",
+                    "DeviceName": "Chrome_5901",
                     "UserId": 0,
                     "DateCreated": "2023-10-02T15:29:25.0000000Z",
-                    "DateLastActivity": "2026-10-18T08:41:20.0000000Z",
+                    "DateLastActivity": "2026-11-11T01:12:55.0000000Z",
                     "IsActive": true
                 },
                 {
-                    "Id": 161,
-                    "AccessToken": "3f3e8a7da7a148caa9f2e5a92aea61d7",
+                    "Id": 11920,
+                    "AccessToken": "30b94bc0e5d14192bb459f6478972ff7",
                     "ReportedDeviceId": "3daeddf5c15e45198b889ad475e220be",
                     "DeviceId": 128,
                     "AppName": "usersvr",
-                    "AppVersion": "4.9.3.0",
-                    "IpAddress": "103.29.142.5",
-                    "DeviceName": "Chrome_8210",
+                    "AppVersion": "4.9.0.42",
+                    "IpAddress": "172.17.0.1",
+                    "DeviceName": "影音媒体库",
                     "UserId": 0,
-                    "DateCreated": "2026-03-21T14:36:06.0000000Z",
-                    "DateLastActivity": "2026-10-18T08:41:01.0000000Z",
+                    "DateCreated": "2026-11-10T08:23:45.0000000Z",
+                    "DateLastActivity": "2026-11-11T01:11:56.0000000Z",
                     "IsActive": true
                 },
                 {
@@ -652,11 +652,11 @@
                     "DeviceId": 106,
                     "AppName": "Emby Server DLNA",
                     "AppVersion": "4.8.0",
-                    "IpAddress": "107.175.140.110",
+                    "IpAddress": "120.213.2.68",
                     "DeviceName": "iPhone",
                     "UserId": 0,
                     "DateCreated": "2025-06-05T07:34:41.0000000Z",
-                    "DateLastActivity": "2026-10-16T14:49:57.0000000Z",
+                    "DateLastActivity": "2026-11-10T08:47:34.0000000Z",
                     "IsActive": true
                 },
                 {
@@ -666,47 +666,19 @@
                     "DeviceId": 106,
                     "AppName": "Emby Server DLNA",
                     "AppVersion": "4.8.0",
-                    "IpAddress": "107.175.140.110",
+                    "IpAddress": "120.213.2.68",
                     "DeviceName": "iPhone",
                     "UserId": 0,
                     "DateCreated": "2025-06-05T07:34:41.0000000Z",
-                    "DateLastActivity": "2026-10-16T14:49:57.0000000Z",
-                    "IsActive": true
-                },
-                {
-                    "Id": 166,
-                    "AccessToken": "3b8fdf9e041d4f4e9fe817113ac09f3e",
-                    "ReportedDeviceId": "3daeddf5c15e45198b889ad475e220be",
-                    "DeviceId": 128,
-                    "AppName": "toolkit",
-                    "AppVersion": "4.8.0",
-                    "IpAddress": "103.29.142.5",
-                    "DeviceName": "Chrome_8210",
-                    "UserId": 0,
-                    "DateCreated": "2026-03-22T06:14:23.0000000Z",
-                    "DateLastActivity": "2026-10-16T14:49:57.0000000Z",
-                    "IsActive": true
-                },
-                {
-                    "Id": 1868,
-                    "AccessToken": "b1561cdde13c49a4b2a8240dc73bb5d2",
-                    "ReportedDeviceId": "3daeddf5c15e45198b889ad475e220be",
-                    "DeviceId": 128,
-                    "AppName": "NG",
-                    "AppVersion": "4.8.0",
-                    "IpAddress": "103.29.142.5",
-                    "DeviceName": "Chrome_8210",
-                    "UserId": 0,
-                    "DateCreated": "2026-04-10T18:22:01.0000000Z",
-                    "DateLastActivity": "2026-10-16T14:49:57.0000000Z",
+                    "DateLastActivity": "2026-11-10T08:47:34.0000000Z",
                     "IsActive": true
                 }
             ],
-            "TotalRecordCount": 6
+            "TotalRecordCount": 4
         },
         "new_account": {
-            "username": "master_video",
-            "password": "master_video"
+            "username": "WSFPQQX",
+            "password": "WSFPQQX"
         }
     },
     "emby.iataglobal.cloud": {
